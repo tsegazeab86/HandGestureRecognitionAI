@@ -1,86 +1,147 @@
+Hand Gesture Recognition AI
+A Python computer-vision project that recognizes hand gestures from a webcam and can optionally send keyboard/media commands to the currently focused Windows application.
+Features
 
-# Hand Gesture Recognition AI
-
-A real-time hand gesture recognition project built with Python,
-OpenCV, and MediaPipe.
-
-## Project Overview
-
-This project uses a webcam to detect a person's hand, track
-hand landmarks, and recognize basic hand gestures in real time.
-
-## Features
-
-- Real-time webcam video
-- Hand landmark detection and visualization
-- Basic gesture classification
-- Finger counting
-- Visual gesture labels
-
-## Technologies Used
-
-- Python
-- OpenCV
-- MediaPipe
-- Visual Studio Code
-
-## Supported Gestures
-
+- Live webcam feed using OpenCV.
+- Hand landmark detection with MediaPipe Tasks.
+- Custom gesture classification using a Random Forest model trained with scikit-learn.
+- Feature extraction from 21 hand landmarks (63 normalized coordinate values).
+- Tkinter desktop interface with a live camera view, current gesture label, gesture counters, and recent history.
+- Optional gesture-to-key controls. These are off by default and must be enabled deliberately.
+- Dataset collection and model-training scripts.
+  Supported trained gestures
+  The current dataset contains these seven trained classes:
+- ONE FINGER
+- PEACE
 - OPEN PALM
 - FIST
-- PEACE
-- ONE FINGER
 - THUMBS UP
-- Other finger combinations
+- THREE FINGERS
+- FOUR FINGERS
+  The GUI also has geometric, rule-based checks for OK SIGN, I LOVE YOU, CALL ME, and ROCK. These additional poses are not among the seven classes in the trained Random Forest model, so their recognition depends on the landmark rules and may be less reliable across hand shapes, camera angles, and lighting.
+  Gesture actions
+  When computer controls are enabled, the code maps recognized gestures to commands sent to the currently focused application:
+  Gesture Action
+  PEACE Right Arrow — next slide/navigation
+  ONE FINGER Left Arrow — previous slide/navigation
+  OPEN PALM Space — app-dependent action, such as advancing a PowerPoint slide
+  FIST Esc — app-dependent; exits PowerPoint Slide Show in the appropriate context
+  THUMBS UP Volume up
+  FOUR FINGERS Volume down
+  THREE FINGERS Media play/pause
+  I LOVE YOU B — PowerPoint black-screen toggle in supported slideshow contexts
+  OK SIGN Enter
+  ROCK Next media track
+  CALL ME Previous media track
 
-## Project Structure
+Safety note: Keys go to whichever application has focus. Before turning controls on, open the intended target application and keep controls off when not demonstrating the project. Test commands in a safe, unsaved context first.
+System architecture
 
-```text
-HandGestureAI/
-├── main.py
-├── main_backup.py
-├── hand_landmarker.task
-└── README.md
+```mermaid
+flowchart TD
+    A[Webcam frames] --> B[OpenCV: capture and mirror frame]
+    B --> C[MediaPipe HandLandmarker]
+    C --> D[21 hand landmarks]
+    D --> E[Feature extraction: normalize and flatten to 63 values]
+    E --> F[Random Forest classifier]
+    D --> G[Geometric landmark rules]
+    F --> H[Prediction and confidence]
+    G --> I[Rule-based cross-checks]
+    H --> I
+    I --> J[Stable-gesture filter]
+    J --> K[Tkinter dashboard, label, stats, history]
+    J --> L{Controls enabled and armed?}
+    L -->|Yes| M[Send mapped key/media command on Windows]
+    L -->|No| N[No computer command]
 ```
 
-## Installation
+Processing pipeline
 
-Install Python, then install the required packages:
+1. Capture: OpenCV reads a webcam frame and mirrors it for a selfie-style view.
+2. Detect: MediaPipe finds hand landmarks (21 points per detected hand).
+3. Extract features: gesture_features.py moves the wrist to the origin, normalizes scale using the wrist-to-middle-finger MCP distance, mirrors the x coordinate for left hands, then returns 63 float features.
+4. Classify: gesture_classifier.joblib predicts the most likely trained class and its probability.
+5. Cross-check: Geometric rules can correct some related finger-count classes and identify several extra poses.
+6. Stabilize: The GUI waits briefly for the label to remain stable before updating gesture history or considering an action.
+7. Display and act: Tkinter shows the annotated webcam and statistics. Optional Windows key events are sent only when controls are enabled and armed.
+   Requirements
 
-```bash
-python -m pip install opencv-python mediapipe
-```
+- Windows is required for the current virtual-key control implementation (ctypes.windll.user32). Gesture detection and the GUI may run on other systems if dependencies are compatible, but computer-control key sending is Windows-specific.
+- Python with these packages installed:
+  - opencv-python
+  - mediapipe
+  - numpy
+  - scikit-learn
+  - joblib
+  - Pillow
+- The MediaPipe model asset hand_landmarker.task.
+  Install dependencies (if the project has a requirements file, use it):
+  python -m pip install -r requirements.txt
+  If requirements.txt does not include all packages above, install the missing packages individually:
+  python -m pip install opencv-python mediapipe numpy scikit-learn joblib Pillow
+  Project files
+  Typical files in this project:
+  HandGestureAI/
+  ├── main_gui_control_advanced_visible.py # Main Tkinter app
+  ├── gesture_features.py # Shared 63-value feature extraction
+  ├── collect_data.py # Webcam dataset collection
+  ├── train_model.py # Train/evaluate Random Forest
+  ├── check_dataset.py # Dataset inspection utility (optional)
+  ├── gesture_dataset.npz # Collected feature samples and labels
+  ├── gesture_classifier.joblib # Trained model generated by training
+  ├── hand_landmarker.task # MediaPipe hand landmark model
+  ├── requirements.txt # Python dependencies, if maintained
+  └── README.md # Project documentation
+  Run the application
+  Open Git Bash or the VS Code terminal in the project folder, then run:
+  python main_gui_control_advanced_visible.py
+  Check that hand_landmarker.task, gesture_classifier.joblib, and gesture_features.py are in the same folder as the GUI script. Close other applications that may be using the webcam if the camera cannot open.
+  Collect more training samples
+  Run:
+  python collect_data.py
+  The collection window uses these keys:
+- 1–7: select a gesture label.
+- Space: capture one sample for the selected label.
+- S: save newly collected samples.
+- Q or Esc: save pending samples and exit.
+  Collect varied samples with different hand positions, rotations, and distances. Make sure the selected label matches the actual gesture before capturing. Back up gesture_dataset.npz before making major changes.
+  Train and evaluate the model
+  Run:
+  python train_model.py
+  The script prints class counts, hold-out accuracy, a classification report, and a confusion matrix. On the current reported dataset of 522 samples, the recorded random hold-out test accuracy was 93.3% (105 test samples). This is a preliminary result, not a guarantee of real-world performance: frames collected close together can be very similar, so a random split can overestimate generalization. For a stronger evaluation, capture a separate test session and evaluate only on that unseen session.
 
-## How to Run
+Training saves or overwrites gesture_classifier.joblib. Re-run the GUI afterwards to load the newly trained model.
+Testing checklist
 
-1. Open the project folder in VS Code.
-2. Make sure `hand_landmarker.task` is in the project folder.
-3. Run:
-
-```bash
-python main.py
-```
-
-4. Show your hand to the webcam.
-5. Press Q to close the application.
-
-## How It Works
-
-OpenCV captures webcam frames. MediaPipe detects the hand
-and returns its landmarks. The Python code uses landmark
-positions and simple rules to estimate the gesture.
-
-Note: The current gesture classifier is rule-based. It is
-not a custom-trained gesture classification model.
-
-## Future Improvements
-
-- Improve gesture classification accuracy
-- Add more gestures
-- Build a graphical user interface
-- Add gesture history and statistics
-
-## Author
-
-Tsega Zeab  
-Computer Science Student | Aspiring Full-Stack Developer
+- Test all seven trained gestures in a new camera session.
+- Test OPEN PALM and FOUR FINGERS separately, including modest changes in hand angle and distance.
+- Test with normal room lighting and the entire hand visible in frame.
+- Confirm the GUI label is stable before enabling computer controls.
+- Keep CONTROLS: OFF while testing recognition alone.
+- When testing actions, switch to the intended target app and ensure controls are deliberately enabled and armed.
+  Troubleshooting
+  Webcam does not open
+- Close OBS, video-call apps, or other programs using the camera.
+- Check Windows camera privacy permissions and confirm the intended camera index is available.
+  Missing model file
+- Place hand_landmarker.task beside the Python scripts.
+  Missing classifier
+- Ensure gesture_dataset.npz exists, then run python train_model.py.
+  Wrong gesture label
+- Collect additional varied samples for the affected classes, save them, retrain, and test on a separate recording session. Do not rely only on the random hold-out score.
+  A key affects the wrong application
+- The control function sends keys to the currently focused window. Turn controls off, focus the intended app, then enable and arm controls again.
+  Limitations
+- Prediction quality depends on lighting, camera placement, hand visibility, landmark quality, and the range of examples represented in the dataset.
+- The reported 93.3% score is from a random hold-out split and may overestimate performance on new sessions.
+- Additional rule-based gestures are not trained classes and may be less reliable than the seven trained gestures.
+- Computer key sending in this version is Windows-specific.
+- The app uses a single-hand gesture to drive the main dashboard/action logic, even though the detector can detect up to two hands in the GUI.
+  Future improvements
+- Evaluate on a fully separate recording session and publish per-class results.
+- Add session-aware train/test separation to prevent similar adjacent frames appearing in both sets.
+- Add a calibration mode and configurable confidence thresholds.
+- Save optional session logs and export evaluation reports.
+- Add unit tests for feature extraction and label/action mappings.
+  License
+  Add a license file before publishing or distributing the project publicly.

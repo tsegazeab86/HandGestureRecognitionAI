@@ -1,6 +1,29 @@
-
+cat > .gitignore <<'EOF'
+# Python cache
 __pycache__/
-*.pyc
-.venv/
+*.py[cod]
+
+# Virtual environments
 venv/
-main_backup.py
+.venv/
+env/
+
+# Build files
+build/
+dist/
+*.spec
+
+# IDE
+.vscode/
+.idea/
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Dataset
+gesture_dataset.npz
+EOF

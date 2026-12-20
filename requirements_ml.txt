@@ -1,0 +1,6 @@
+mediapipe
+numpy
+opencv-contrib-python
+Pillow
+scikit-learn
+joblib
