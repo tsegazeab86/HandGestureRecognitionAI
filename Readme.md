@@ -1,147 +1,305 @@
-Hand Gesture Recognition AI
-A Python computer-vision project that recognizes hand gestures from a webcam and can optionally send keyboard/media commands to the currently focused Windows application.
-Features
+# ✋ Hand Gesture Recognition AI
 
-- Live webcam feed using OpenCV.
-- Hand landmark detection with MediaPipe Tasks.
-- Custom gesture classification using a Random Forest model trained with scikit-learn.
-- Feature extraction from 21 hand landmarks (63 normalized coordinate values).
-- Tkinter desktop interface with a live camera view, current gesture label, gesture counters, and recent history.
-- Optional gesture-to-key controls. These are off by default and must be enabled deliberately.
-- Dataset collection and model-training scripts.
-  Supported trained gestures
-  The current dataset contains these seven trained classes:
-- ONE FINGER
-- PEACE
-- OPEN PALM
-- FIST
-- THUMBS UP
-- THREE FINGERS
-- FOUR FINGERS
-  The GUI also has geometric, rule-based checks for OK SIGN, I LOVE YOU, CALL ME, and ROCK. These additional poses are not among the seven classes in the trained Random Forest model, so their recognition depends on the landmark rules and may be less reliable across hand shapes, camera angles, and lighting.
-  Gesture actions
-  When computer controls are enabled, the code maps recognized gestures to commands sent to the currently focused application:
-  Gesture Action
-  PEACE Right Arrow — next slide/navigation
-  ONE FINGER Left Arrow — previous slide/navigation
-  OPEN PALM Space — app-dependent action, such as advancing a PowerPoint slide
-  FIST Esc — app-dependent; exits PowerPoint Slide Show in the appropriate context
-  THUMBS UP Volume up
-  FOUR FINGERS Volume down
-  THREE FINGERS Media play/pause
-  I LOVE YOU B — PowerPoint black-screen toggle in supported slideshow contexts
-  OK SIGN Enter
-  ROCK Next media track
-  CALL ME Previous media track
+### Real-Time Hand Gesture Recognition and Interaction Using Artificial Intelligence
 
-Safety note: Keys go to whichever application has focus. Before turning controls on, open the intended target application and keep controls off when not demonstrating the project. Test commands in a safe, unsaved context first.
-System architecture
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![AI](https://img.shields.io/badge/Artificial%20Intelligence-8A2BE2?style=for-the-badge)
+![Machine Learning](https://img.shields.io/badge/Machine%20Learning-FF6F00?style=for-the-badge)
+![Computer Vision](https://img.shields.io/badge/Computer%20Vision-00A67E?style=for-the-badge)
+![Platform](https://img.shields.io/badge/Platform-Windows-blue?style=for-the-badge)
 
-```mermaid
-flowchart TD
-    A[Webcam frames] --> B[OpenCV: capture and mirror frame]
-    B --> C[MediaPipe HandLandmarker]
-    C --> D[21 hand landmarks]
-    D --> E[Feature extraction: normalize and flatten to 63 values]
-    E --> F[Random Forest classifier]
-    D --> G[Geometric landmark rules]
-    F --> H[Prediction and confidence]
-    G --> I[Rule-based cross-checks]
-    H --> I
-    I --> J[Stable-gesture filter]
-    J --> K[Tkinter dashboard, label, stats, history]
-    J --> L{Controls enabled and armed?}
-    L -->|Yes| M[Send mapped key/media command on Windows]
-    L -->|No| N[No computer command]
+## 📖 About the Project
+
+**Hand Gesture Recognition AI** is a Python-based computer vision and machine learning project designed to recognize human hand gestures using a camera.
+
+The system analyzes hand movements and landmarks, extracts relevant features, and uses a trained machine learning model to classify gestures.
+
+The project aims to provide an interactive way for users to communicate with computers through hand gestures, reducing the need for traditional keyboard and mouse interactions.
+
+It combines computer vision, hand landmark detection, feature extraction, and machine learning to create an intelligent gesture recognition application.
+
+## ✨ Key Features
+
+- ✋ **Hand Detection:** Detects hands using computer vision technology.
+- 🎯 **Hand Landmark Tracking:** Identifies important points on the hand.
+- 🤖 **AI Gesture Classification:** Uses a trained machine learning model to recognize gestures.
+- 📷 **Real-Time Recognition:** Processes camera input for gesture recognition.
+- 🧠 **Feature Extraction:** Extracts hand landmark features for model prediction.
+- 📊 **Model Training:** Supports training and evaluating a gesture classification model.
+- 🖥️ **Graphical User Interface:** Provides desktop-based interaction.
+- 🎮 **Gesture-Based Interaction:** Supports gesture-controlled actions, depending on the selected application mode.
+- 📦 **Windows Executable:** Includes scripts for building a Windows executable.
+
+## 🛠️ Technologies & Tools
+
+| Technology | Purpose |
+|---|---|
+| Python | Main programming language |
+| OpenCV | Image processing and camera handling |
+| MediaPipe | Hand landmark detection |
+| Scikit-learn | Machine learning and gesture classification |
+| NumPy | Numerical computation |
+| SciPy | Scientific computing and supporting operations |
+| Joblib | Saving and loading trained machine learning models |
+| Tkinter / GUI framework | Desktop interface, if used in the selected GUI |
+| Git & GitHub | Version control and project hosting |
+
+## 🧠 How It Works
+
+The system follows a computer vision and machine learning workflow.
+
+```text
+Camera Input
+     |
+     v
+Hand Detection
+     |
+     v
+Hand Landmark Detection
+     |
+     v
+Feature Extraction
+     |
+     v
+Machine Learning Model
+     |
+     v
+Gesture Classification
+     |
+     v
+Recognized Gesture / Action
 ```
 
-Processing pipeline
+### Processing Steps
 
-1. Capture: OpenCV reads a webcam frame and mirrors it for a selfie-style view.
-2. Detect: MediaPipe finds hand landmarks (21 points per detected hand).
-3. Extract features: gesture_features.py moves the wrist to the origin, normalizes scale using the wrist-to-middle-finger MCP distance, mirrors the x coordinate for left hands, then returns 63 float features.
-4. Classify: gesture_classifier.joblib predicts the most likely trained class and its probability.
-5. Cross-check: Geometric rules can correct some related finger-count classes and identify several extra poses.
-6. Stabilize: The GUI waits briefly for the label to remain stable before updating gesture history or considering an action.
-7. Display and act: Tkinter shows the annotated webcam and statistics. Optional Windows key events are sent only when controls are enabled and armed.
-   Requirements
+1. **Camera Input:** Captures real-time video from the webcam.
+2. **Hand Detection:** Detects the presence of a hand in the video frame.
+3. **Landmark Detection:** Identifies hand landmarks and their positions.
+4. **Feature Extraction:** Converts landmark information into numerical features.
+5. **Model Prediction:** Passes extracted features to the trained classifier.
+6. **Gesture Recognition:** Predicts the corresponding hand gesture.
+7. **Interaction:** Displays the recognized gesture or triggers an associated action when supported.
 
-- Windows is required for the current virtual-key control implementation (ctypes.windll.user32). Gesture detection and the GUI may run on other systems if dependencies are compatible, but computer-control key sending is Windows-specific.
-- Python with these packages installed:
-  - opencv-python
-  - mediapipe
-  - numpy
-  - scikit-learn
-  - joblib
-  - Pillow
-- The MediaPipe model asset hand_landmarker.task.
-  Install dependencies (if the project has a requirements file, use it):
-  python -m pip install -r requirements.txt
-  If requirements.txt does not include all packages above, install the missing packages individually:
-  python -m pip install opencv-python mediapipe numpy scikit-learn joblib Pillow
-  Project files
-  Typical files in this project:
-  HandGestureAI/
-  ├── main_gui_control_advanced_visible.py # Main Tkinter app
-  ├── gesture_features.py # Shared 63-value feature extraction
-  ├── collect_data.py # Webcam dataset collection
-  ├── train_model.py # Train/evaluate Random Forest
-  ├── check_dataset.py # Dataset inspection utility (optional)
-  ├── gesture_dataset.npz # Collected feature samples and labels
-  ├── gesture_classifier.joblib # Trained model generated by training
-  ├── hand_landmarker.task # MediaPipe hand landmark model
-  ├── requirements.txt # Python dependencies, if maintained
-  └── README.md # Project documentation
-  Run the application
-  Open Git Bash or the VS Code terminal in the project folder, then run:
-  python main_gui_control_advanced_visible.py
-  Check that hand_landmarker.task, gesture_classifier.joblib, and gesture_features.py are in the same folder as the GUI script. Close other applications that may be using the webcam if the camera cannot open.
-  Collect more training samples
-  Run:
-  python collect_data.py
-  The collection window uses these keys:
-- 1–7: select a gesture label.
-- Space: capture one sample for the selected label.
-- S: save newly collected samples.
-- Q or Esc: save pending samples and exit.
-  Collect varied samples with different hand positions, rotations, and distances. Make sure the selected label matches the actual gesture before capturing. Back up gesture_dataset.npz before making major changes.
-  Train and evaluate the model
-  Run:
-  python train_model.py
-  The script prints class counts, hold-out accuracy, a classification report, and a confusion matrix. On the current reported dataset of 522 samples, the recorded random hold-out test accuracy was 93.3% (105 test samples). This is a preliminary result, not a guarantee of real-world performance: frames collected close together can be very similar, so a random split can overestimate generalization. For a stronger evaluation, capture a separate test session and evaluate only on that unseen session.
+## 📂 Project Structure
 
-Training saves or overwrites gesture_classifier.joblib. Re-run the GUI afterwards to load the newly trained model.
-Testing checklist
+```text
+HandGestureRecognitionAI/
+│
+├── main.py
+├── main_gui.py
+├── main_gui_control.py
+├── main_gui_improved.py
+├── main_gui_ml.py
+├── main_gui_ml_hybrid.py
+│
+├── main_backup.py
+├── main_gui_control_backup.py
+│
+├── gesture_features.py
+├── gesture_classifier.joblib
+├── hand_landmarker.task
+│
+├── collect_data.py
+├── check_dataset.py
+├── train_model.py
+│
+├── requirements.txt
+├── requirements_ml.txt
+│
+├── build_windows_exe.bat
+├── build_windows_exe_scipy_fix.bat
+│
+├── hand-gesture-demo.png
+├── .gitignore
+└── Readme.md
+```
 
-- Test all seven trained gestures in a new camera session.
-- Test OPEN PALM and FOUR FINGERS separately, including modest changes in hand angle and distance.
-- Test with normal room lighting and the entire hand visible in frame.
-- Confirm the GUI label is stable before enabling computer controls.
-- Keep CONTROLS: OFF while testing recognition alone.
-- When testing actions, switch to the intended target app and ensure controls are deliberately enabled and armed.
-  Troubleshooting
-  Webcam does not open
-- Close OBS, video-call apps, or other programs using the camera.
-- Check Windows camera privacy permissions and confirm the intended camera index is available.
-  Missing model file
-- Place hand_landmarker.task beside the Python scripts.
-  Missing classifier
-- Ensure gesture_dataset.npz exists, then run python train_model.py.
-  Wrong gesture label
-- Collect additional varied samples for the affected classes, save them, retrain, and test on a separate recording session. Do not rely only on the random hold-out score.
-  A key affects the wrong application
-- The control function sends keys to the currently focused window. Turn controls off, focus the intended app, then enable and arm controls again.
-  Limitations
-- Prediction quality depends on lighting, camera placement, hand visibility, landmark quality, and the range of examples represented in the dataset.
-- The reported 93.3% score is from a random hold-out split and may overestimate performance on new sessions.
-- Additional rule-based gestures are not trained classes and may be less reliable than the seven trained gestures.
-- Computer key sending in this version is Windows-specific.
-- The app uses a single-hand gesture to drive the main dashboard/action logic, even though the detector can detect up to two hands in the GUI.
-  Future improvements
-- Evaluate on a fully separate recording session and publish per-class results.
-- Add session-aware train/test separation to prevent similar adjacent frames appearing in both sets.
-- Add a calibration mode and configurable confidence thresholds.
-- Save optional session logs and export evaluation reports.
-- Add unit tests for feature extraction and label/action mappings.
-  License
-  Add a license file before publishing or distributing the project publicly.
+## 🚀 Getting Started
+
+Follow these instructions to run the project locally.
+
+### Prerequisites
+
+- Windows 10 or Windows 11.
+- Python installed.
+- Webcam or built-in camera.
+- Git.
+- Required Python packages.
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/tsegazeab86/HandGestureRecognitionAI.git
+```
+
+### 2. Navigate to the Project Directory
+
+```bash
+cd HandGestureRecognitionAI
+```
+
+### 3. Create a Virtual Environment
+
+```bash
+python -m venv venv
+```
+
+### 4. Activate the Virtual Environment
+
+On Windows:
+
+```bash
+venv\Scripts\activate
+```
+
+### 5. Install Dependencies
+
+For the standard application:
+
+```bash
+pip install -r requirements.txt
+```
+
+For the machine learning version, if required:
+
+```bash
+pip install -r requirements_ml.txt
+```
+
+### 6. Run the Application
+
+Choose the appropriate application entry point.
+
+For the main application:
+
+```bash
+python main.py
+```
+
+For the graphical interface:
+
+```bash
+python main_gui.py
+```
+
+For the machine learning interface:
+
+```bash
+python main_gui_ml.py
+```
+
+**Note:** The repository contains multiple application versions. Run the version that matches the functionality you want to use.
+
+## 🧪 Machine Learning Workflow
+
+The repository includes scripts for collecting gesture data, extracting features, training the classifier, and checking the dataset.
+
+### Collect Gesture Data
+
+```bash
+python collect_data.py
+```
+
+### Check the Dataset
+
+```bash
+python check_dataset.py
+```
+
+### Train the Model
+
+```bash
+python train_model.py
+```
+
+The trained classifier is saved as:
+
+```text
+gesture_classifier.joblib
+```
+
+The application can load this model for gesture prediction.
+
+## 🖥️ Windows Executable
+
+The repository includes Windows batch scripts for packaging the application into an executable.
+
+Available build scripts:
+
+```text
+build_windows_exe.bat
+build_windows_exe_scipy_fix.bat
+```
+
+Run the appropriate script in Windows to build the executable, provided all dependencies and build requirements are installed.
+
+## 📸 Project Demo
+
+![Hand Gesture Recognition AI Demo](hand-gesture-demo.png)
+
+*Add additional screenshots or a demonstration video to showcase real-time hand detection and gesture recognition.*
+
+## 🎯 Applications
+
+Hand gesture recognition technology can be used in:
+
+- Touchless computer interaction.
+- Smart presentation control.
+- Human-computer interaction (HCI).
+- Accessibility applications.
+- Educational technology.
+- Gesture-controlled systems.
+- Interactive computer vision applications.
+
+## 🔮 Future Improvements
+
+Potential future enhancements include:
+
+- Support for additional hand gestures.
+- Improved recognition accuracy.
+- Better performance in different lighting conditions.
+- Two-hand gesture recognition.
+- Custom gesture creation.
+- Gesture-controlled mouse and keyboard operations.
+- Support for additional operating systems.
+- Model evaluation and performance analytics.
+- Integration with smart home applications.
+- Real-time gesture recognition improvements.
+
+## 👨‍💻 Developer
+
+**Tsegaye Mekonen**
+
+Computer Science Student | Full-Stack Web Developer | AI & Computer Vision Enthusiast
+
+📍 Injibara, Ethiopia
+
+- **GitHub:** [@tsegazeab86](https://github.com/tsegazeab86)
+- **LinkedIn:** [Tsegaye Mekonen](https://www.linkedin.com/in/tsegish86/)
+- **Telegram:** [@Tsegazeab2020](https://t.me/Tsegazeab2020)
+
+## 🎓 Project Information
+
+| Category | Details |
+|---|---|
+| Project Name | Hand Gesture Recognition AI |
+| Project Type | Artificial Intelligence / Computer Vision |
+| Programming Language | Python |
+| Main Technologies | OpenCV, MediaPipe, Scikit-learn |
+| Machine Learning | Gesture Classification |
+| Application Type | Desktop Application |
+| Target Platform | Windows |
+
+## 📄 License
+
+This project is intended for educational, research, and personal development purposes. A formal open-source license can be added to specify reuse and distribution permissions.
+
+---
+
+<div align="center">
+
+### ⭐ If you find this project interesting, give it a star!
+
+**Built with Python, Computer Vision & Artificial Intelligence ❤️**
+
+</div>
